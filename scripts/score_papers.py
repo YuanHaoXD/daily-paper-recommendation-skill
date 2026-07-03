@@ -279,27 +279,42 @@ def reusability_score(text: str, reusability: dict[str, Any]) -> tuple[float, li
     return round(max(0.0, min(score, 10.0)), 2), reasons
 
 
-def penalty_score(text: str, primary_domain: str) -> tuple[float, list[str]]:
+def penalty_score(text: str, primary_domain: str, penalty: dict[str, Any]) -> tuple[float, list[str]]:
     """Subtract points for likely low-value papers."""
-    penalty = 0.0
+    total = 0.0
     reasons: list[str] = []
-    weak_domains = [
-        "autonomous driving", "medical", "clinical", "drug", "protein", "genomics",
-        "point cloud", "speech recognition", "music generation",
-    ]
-    if has_any(text, weak_domains):
-        penalty += 4.0; reasons.append("命中低兴趣/黑名单相邻方向")
-    if primary_domain == "" or primary_domain == "实时/交互":
-        penalty += 1.0; reasons.append("核心方向弱")
-    if has_any(text, ["survey", "review"]):
-        penalty += 1.0; reasons.append("综述/调研类降权")
-    if has_any(text, ["e-commerce", "industrial anomaly", "anomaly detection", "remote sensing", "medical", "scientific image"]):
-        penalty += 1.2; reasons.append("偏垂直应用，除非方法特别强")
-    if has_any(text, ["furniture", "assembly"]) and not has_any(text, ["generalization", "progress", "long-horizon"]):
-        penalty += 0.8; reasons.append("偏单一应用")
-    if has_any(text, ["benchmarking", "benchmark "]) and not has_any(text, ["method", "framework", "model", "pre-training", "training"]):
-        penalty += 0.8; reasons.append("偏纯 benchmark")
-    return round(min(penalty, 6.0), 2), reasons
+
+    weak_domains = penalty["weak_domains"]
+    if has_any(text, weak_domains["keywords"]):
+        total += weak_domains["score"]
+        reasons.append(weak_domains["reason"])
+
+    weak_primary = penalty["weak_primary_domain"]
+    if primary_domain in weak_primary["domains"]:
+        total += weak_primary["score"]
+        reasons.append(weak_primary["reason"])
+
+    survey = penalty["survey"]
+    if has_any(text, survey["keywords"]):
+        total += survey["score"]
+        reasons.append(survey["reason"])
+
+    vertical_app = penalty["vertical_app"]
+    if has_any(text, vertical_app["keywords"]):
+        total += vertical_app["score"]
+        reasons.append(vertical_app["reason"])
+
+    narrow_app = penalty["narrow_app"]
+    if has_any(text, narrow_app["keywords"]) and not has_any(text, narrow_app["exceptions"]):
+        total += narrow_app["score"]
+        reasons.append(narrow_app["reason"])
+
+    pure_benchmark = penalty["pure_benchmark"]
+    if has_any(text, pure_benchmark["keywords"]) and not has_any(text, pure_benchmark["exceptions"]):
+        total += pure_benchmark["score"]
+        reasons.append(pure_benchmark["reason"])
+
+    return round(min(total, 6.0), 2), reasons
 
 
 def score_paper(paper: dict[str, Any], config: dict[str, Any], memory: dict[str, Any]) -> dict[str, Any] | None:

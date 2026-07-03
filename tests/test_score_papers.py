@@ -65,3 +65,17 @@ def test_reusability_score_with_default_rules():
     score, reasons = score_papers.reusability_score(text, score_papers.DEFAULT_REUSABILITY)
     assert score == 4.0
     assert reasons == ["可复用机制×4", "窄任务信号×1"]
+
+
+def test_penalty_score_with_default_rules_caps_at_six():
+    # Note: "benchmarking methods" contains "method", which is a pure_benchmark
+    # exception, so that rule does NOT fire even though "benchmarking" matches.
+    text = "a survey of autonomous driving benchmarking methods for furniture assembly"
+    score, reasons = score_papers.penalty_score(text, "", score_papers.DEFAULT_PENALTY)
+    assert score == 6.0  # 4.0 + 1.0 + 1.0 + 0.8 = 6.8, capped to 6.0
+    assert reasons == [
+        "命中低兴趣/黑名单相邻方向",
+        "核心方向弱",
+        "综述/调研类降权",
+        "偏单一应用",
+    ]
