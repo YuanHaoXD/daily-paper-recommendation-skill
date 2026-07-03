@@ -55,8 +55,8 @@ def test_evidence_score_with_default_rules():
     assert reasons == [
         "真实机器人/真实场景",
         "对比/消融/实验声明",
-        "代码/项目可用",
         "摘要含具体规模/数字",
+        "代码/项目可用",
     ]
 
 

@@ -114,17 +114,19 @@ DEFAULT_EVIDENCE: dict[str, Any] = {
             "score": 1.0,
             "reason": "对比/消融/实验声明",
         },
-        {
-            "match": ["code is available", "github.com", "project page", "code available"],
-            "score": 0.8,
-            "reason": "代码/项目可用",
-        },
     ],
     "numeric_pattern": {
         "regex": r"\b\d+(\.\d+)?\s*(hours?|episodes?|tasks?|demonstrations?|rollouts?|%|k\b|m\b)",
         "score": 1.2,
         "reason": "摘要含具体规模/数字",
     },
+    "post_numeric_rules": [
+        {
+            "match": ["code is available", "github.com", "project page", "code available"],
+            "score": 0.8,
+            "reason": "代码/项目可用",
+        },
+    ],
 }
 
 DEFAULT_REUSABILITY: dict[str, Any] = {
@@ -260,6 +262,10 @@ def evidence_score(text: str, evidence: dict[str, Any]) -> tuple[float, list[str
     if re.search(numeric_pattern["regex"], text):
         score += numeric_pattern["score"]
         reasons.append(numeric_pattern["reason"])
+    for rule in evidence["post_numeric_rules"]:
+        if has_any(text, rule["match"]):
+            score += rule["score"]
+            reasons.append(rule["reason"])
     return round(min(score, 10.0), 2), reasons
 
 

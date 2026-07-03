@@ -256,7 +256,9 @@ scoring_rules:
 
   # evidence_strength 维度：摘要级别的实验/数据可信度信号。
   # 每条规则命中即加对应 score，reason 用于 score_reasons 里展示原因。
+  # 检查顺序为 rules -> numeric_pattern -> post_numeric_rules，与 reasons 列表的顺序一致。
   # numeric_pattern 是特殊规则：正则匹配摘要里的具体规模数字（小时数/任务数/百分比等）。
+  # post_numeric_rules 在 numeric_pattern 之后检查（例如"代码/项目可用"信号）。
   evidence:
     rules:
       - match: ["real robot", "real-world", "on real", "real robots", "real-world experiments"]
@@ -271,13 +273,14 @@ scoring_rules:
       - match: ["ablation", "extensive experiments", "outperform", "state-of-the-art"]
         score: 1.0
         reason: "对比/消融/实验声明"
-      - match: ["code is available", "github.com", "project page", "code available"]
-        score: 0.8
-        reason: "代码/项目可用"
     numeric_pattern:
       regex: '\b\d+(\.\d+)?\s*(hours?|episodes?|tasks?|demonstrations?|rollouts?|%|k\b|m\b)'
       score: 1.2
       reason: "摘要含具体规模/数字"
+    post_numeric_rules:
+      - match: ["code is available", "github.com", "project page", "code available"]
+        score: 0.8
+        reason: "代码/项目可用"
 
   # reusability 维度：方法是否可复用，而非只适用于单一狭窄场景。
   reusability:
