@@ -58,3 +58,10 @@ def test_evidence_score_with_default_rules():
         "代码/项目可用",
         "摘要含具体规模/数字",
     ]
+
+
+def test_reusability_score_with_default_rules():
+    text = "a unified framework enables zero-shot transfer to furniture assembly tasks"
+    score, reasons = score_papers.reusability_score(text, score_papers.DEFAULT_REUSABILITY)
+    assert score == 4.0
+    assert reasons == ["可复用机制×4", "窄任务信号×1"]

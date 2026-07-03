@@ -263,17 +263,14 @@ def evidence_score(text: str, evidence: dict[str, Any]) -> tuple[float, list[str
     return round(min(score, 10.0), 2), reasons
 
 
-def reusability_score(text: str) -> tuple[float, list[str]]:
+def reusability_score(text: str, reusability: dict[str, Any]) -> tuple[float, list[str]]:
     """Whether the idea is reusable beyond one narrow setting."""
-    reusable = [
-        "unified", "framework", "pre-training", "pretraining", "dataset", "benchmark",
-        "one-shot", "zero-shot", "few-shot", "adaptation", "transfer", "generalization",
-        "scalable", "offline", "data augmentation", "subspace", "mask", "tokenizer",
-    ]
-    narrow = ["furniture", "single", "specific", "toy", "case study"]
+    reusable = reusability["reusable"]
+    narrow = reusability["narrow"]
+    weights = reusability["weights"]
     c = count_any(text, reusable)
     n = count_any(text, narrow)
-    score = min(c * 1.1, 9.0) - min(n * 0.4, 2.0)
+    score = min(c * weights["reusable_per_hit"], weights["reusable_cap"]) - min(n * weights["narrow_per_hit"], weights["narrow_cap"])
     reasons = []
     if c:
         reasons.append(f"可复用机制×{c}")
