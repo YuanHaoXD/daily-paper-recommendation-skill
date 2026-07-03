@@ -335,11 +335,12 @@ def score_paper(paper: dict[str, Any], config: dict[str, Any], memory: dict[str,
     if not matched:
         return None
 
-    interest, domains, primary = domain_score(text)
-    novelty, novelty_reasons = novelty_score(text)
-    evidence, evidence_reasons = evidence_score(text)
-    reuse, reuse_reasons = reusability_score(text)
-    penalty, penalty_reasons = penalty_score(text, primary)
+    rules = get_scoring_rules(config)
+    interest, domains, primary = domain_score(text, rules["domains"])
+    novelty, novelty_reasons = novelty_score(text, rules["novelty"])
+    evidence, evidence_reasons = evidence_score(text, rules["evidence"])
+    reuse, reuse_reasons = reusability_score(text, rules["reusability"])
+    penalty, penalty_reasons = penalty_score(text, primary, rules["penalty"])
 
     weights = config.get("scoring_v2", {
         "interest_fit": 0.34,

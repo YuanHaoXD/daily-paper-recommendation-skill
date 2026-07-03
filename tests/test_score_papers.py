@@ -79,3 +79,30 @@ def test_penalty_score_with_default_rules_caps_at_six():
         "综述/调研类降权",
         "偏单一应用",
     ]
+
+
+def test_score_paper_end_to_end_with_default_rules():
+    paper = {
+        "id": "2607.00001",
+        "title": "Vision-Language-Action Pre-training",
+        "abstract": (
+            "A unified vision-language-action framework with real-world experiments "
+            "on robot manipulation, large-scale generalization, and code available."
+        ),
+    }
+    config = {"whitelist": ["vision-language-action"], "blacklist": []}
+    memory = {"read_papers": []}
+
+    result = score_papers.score_paper(paper, config, memory)
+
+    assert result is not None
+    assert result["scores"] == {
+        "interest_fit": 10.0,
+        "method_novelty": 4.8,
+        "evidence_strength": 4.6,
+        "reusability": 4.4,
+        "keyword_coverage": 1.2,
+        "penalty": 0.0,
+    }
+    assert result["primary_domain"] == "VLA/机器人"
+    assert result["total_score"] == 6.17
