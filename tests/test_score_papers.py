@@ -39,3 +39,10 @@ def test_domain_score_custom_rules():
     assert score == 5.0
     assert matched == ["Test"]
     assert primary == "Test"
+
+
+def test_novelty_score_with_default_rules():
+    text = "a unified pre-training framework with large-scale novel results and generalization"
+    score, reasons = score_papers.novelty_score(text, score_papers.DEFAULT_NOVELTY)
+    assert score == 5.05
+    assert reasons == ["机制/范式信号×2", "范式/规模信号×3", "营销式新颖词×1(低权重)"]

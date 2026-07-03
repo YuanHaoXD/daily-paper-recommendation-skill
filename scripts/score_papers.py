@@ -225,24 +225,20 @@ def domain_score(text: str, domains: list[dict[str, Any]]) -> tuple[float, list[
     return round(best, 2), matched, primary
 
 
-def novelty_score(text: str) -> tuple[float, list[str]]:
+def novelty_score(text: str, novelty: dict[str, Any]) -> tuple[float, list[str]]:
     """Mechanism/paradigm novelty, not marketing novelty."""
-    strong = [
-        "pre-training", "pretraining", "foundation", "unified", "transferable",
-        "new modality", "modality expansion", "world model", "latent", "tokenizer",
-        "flow matching", "diffusion policy", "mixture", "expert", "mask", "subspace",
-        "arithmetic", "compositional", "alignment", "scaling", "dataset", "benchmark",
-    ]
-    paradigm = ["first", "first systematic", "large-scale", "paradigm", "framework", "generalization", "transfer"]
-    weak_marketing = ["novel", "state-of-the-art", "outperform", "extensive experiments", "superior performance"]
+    strong = novelty["strong"]
+    paradigm = novelty["paradigm"]
+    weak_marketing = novelty["weak_marketing"]
+    weights = novelty["weights"]
     reasons: list[str] = []
     score = 0.0
     c_strong = count_any(text, strong)
     c_para = count_any(text, paradigm)
     c_weak = count_any(text, weak_marketing)
-    score += min(c_strong * 1.15, 6.5)
-    score += min(c_para * 0.9, 2.5)
-    score += min(c_weak * 0.25, 1.0)  # marketing words should not dominate
+    score += min(c_strong * weights["strong_per_hit"], weights["strong_cap"])
+    score += min(c_para * weights["paradigm_per_hit"], weights["paradigm_cap"])
+    score += min(c_weak * weights["weak_marketing_per_hit"], weights["weak_marketing_cap"])
     if c_strong:
         reasons.append(f"机制/范式信号×{c_strong}")
     if c_para:
