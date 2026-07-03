@@ -22,6 +22,168 @@ CONFIG_PATH = Path(__file__).parent / "config.yaml"
 DEFAULT_OUTPUT_DIR = Path.home() / "docs" / "paper-daily"
 DEFAULT_MEMORY_PATH = DEFAULT_OUTPUT_DIR / "memory.json"
 
+DEFAULT_DOMAINS: list[dict[str, Any]] = [
+    {
+        "label": "VLA/机器人",
+        "weight": 10.0,
+        "phrases": [
+            "vision-language-action", "vision language action", " vla", "vla ",
+            "robot manipulation", "robot policy", "robotic manipulation", "dexterous",
+            "bimanual", "embodied", "openvla", "action model", "manipulation task",
+        ],
+    },
+    {
+        "label": "MMLLM/VLM",
+        "weight": 9.0,
+        "phrases": [
+            "multimodal large language model", "multimodal llm", " mllm", "mllm ",
+            "vision-language model", "vlm", "qwen-vl", "internvl", "llava", "omni-modal",
+        ],
+    },
+    {
+        "label": "触觉/接触感知",
+        "weight": 9.0,
+        "phrases": ["tactile", "touch", "visuo-tactile", "contact-rich", "force feedback", "dexterous"],
+    },
+    {
+        "label": "文档理解/OCR-Free",
+        "weight": 8.5,
+        "phrases": [
+            "document understanding", "document intelligence", "ocr-free", "layout understanding",
+            "scene text", "text rendering", "document ai",
+        ],
+    },
+    {
+        "label": "视频Tokenizer/视频表示",
+        "weight": 8.0,
+        "phrases": [
+            "video tokenizer", "video tokenization", "visual tokenization", "video codec",
+            "temporal latent", "spatial-temporal",
+        ],
+    },
+    {
+        "label": "视觉编码器/表征",
+        "weight": 7.5,
+        "phrases": [
+            "visual encoder", "perception encoder", "visual representation", "clip", "dino",
+            "vision-language pretraining",
+        ],
+    },
+    {
+        "label": "图像生成/编辑",
+        "weight": 7.0,
+        "phrases": ["text-to-image", "image generation", "image editing", "diffusion model", "visual generation"],
+    },
+    {
+        "label": "实时/交互",
+        "weight": 6.5,
+        "phrases": ["real-time", "streaming", "full-duplex", "interaction"],
+    },
+]
+
+DEFAULT_NOVELTY: dict[str, Any] = {
+    "strong": [
+        "pre-training", "pretraining", "foundation", "unified", "transferable",
+        "new modality", "modality expansion", "world model", "latent", "tokenizer",
+        "flow matching", "diffusion policy", "mixture", "expert", "mask", "subspace",
+        "arithmetic", "compositional", "alignment", "scaling", "dataset", "benchmark",
+    ],
+    "paradigm": ["first", "first systematic", "large-scale", "paradigm", "framework", "generalization", "transfer"],
+    "weak_marketing": ["novel", "state-of-the-art", "outperform", "extensive experiments", "superior performance"],
+    "weights": {
+        "strong_per_hit": 1.15,
+        "strong_cap": 6.5,
+        "paradigm_per_hit": 0.9,
+        "paradigm_cap": 2.5,
+        "weak_marketing_per_hit": 0.25,
+        "weak_marketing_cap": 1.0,
+    },
+}
+
+DEFAULT_EVIDENCE: dict[str, Any] = {
+    "rules": [
+        {
+            "match": ["real robot", "real-world", "on real", "real robots", "real-world experiments"],
+            "score": 2.5,
+            "reason": "真实机器人/真实场景",
+        },
+        {"match": ["simulation", "simulated", "sim-to-real"], "score": 1.0, "reason": "仿真实验"},
+        {"match": ["benchmark", "benchmarks", "dataset", "large-scale"], "score": 1.3, "reason": "数据集/benchmark/规模"},
+        {
+            "match": ["ablation", "extensive experiments", "outperform", "state-of-the-art"],
+            "score": 1.0,
+            "reason": "对比/消融/实验声明",
+        },
+        {
+            "match": ["code is available", "github.com", "project page", "code available"],
+            "score": 0.8,
+            "reason": "代码/项目可用",
+        },
+    ],
+    "numeric_pattern": {
+        "regex": r"\b\d+(\.\d+)?\s*(hours?|episodes?|tasks?|demonstrations?|rollouts?|%|k\b|m\b)",
+        "score": 1.2,
+        "reason": "摘要含具体规模/数字",
+    },
+}
+
+DEFAULT_REUSABILITY: dict[str, Any] = {
+    "reusable": [
+        "unified", "framework", "pre-training", "pretraining", "dataset", "benchmark",
+        "one-shot", "zero-shot", "few-shot", "adaptation", "transfer", "generalization",
+        "scalable", "offline", "data augmentation", "subspace", "mask", "tokenizer",
+    ],
+    "narrow": ["furniture", "single", "specific", "toy", "case study"],
+    "weights": {
+        "reusable_per_hit": 1.1,
+        "reusable_cap": 9.0,
+        "narrow_per_hit": 0.4,
+        "narrow_cap": 2.0,
+    },
+}
+
+DEFAULT_PENALTY: dict[str, Any] = {
+    "weak_domains": {
+        "keywords": [
+            "autonomous driving", "medical", "clinical", "drug", "protein", "genomics",
+            "point cloud", "speech recognition", "music generation",
+        ],
+        "score": 4.0,
+        "reason": "命中低兴趣/黑名单相邻方向",
+    },
+    "weak_primary_domain": {"domains": ["", "实时/交互"], "score": 1.0, "reason": "核心方向弱"},
+    "survey": {"keywords": ["survey", "review"], "score": 1.0, "reason": "综述/调研类降权"},
+    "vertical_app": {
+        "keywords": ["e-commerce", "industrial anomaly", "anomaly detection", "remote sensing", "medical", "scientific image"],
+        "score": 1.2,
+        "reason": "偏垂直应用，除非方法特别强",
+    },
+    "narrow_app": {
+        "keywords": ["furniture", "assembly"],
+        "exceptions": ["generalization", "progress", "long-horizon"],
+        "score": 0.8,
+        "reason": "偏单一应用",
+    },
+    "pure_benchmark": {
+        "keywords": ["benchmarking", "benchmark "],
+        "exceptions": ["method", "framework", "model", "pre-training", "training"],
+        "score": 0.8,
+        "reason": "偏纯 benchmark",
+    },
+}
+
+
+def get_scoring_rules(config: dict[str, Any]) -> dict[str, Any]:
+    """Field-level merge: each of the five scoring_rules keys falls back to its DEFAULT_* independently."""
+    user_rules = config.get("scoring_rules") or {}
+    return {
+        "domains": user_rules.get("domains", DEFAULT_DOMAINS),
+        "novelty": user_rules.get("novelty", DEFAULT_NOVELTY),
+        "evidence": user_rules.get("evidence", DEFAULT_EVIDENCE),
+        "reusability": user_rules.get("reusability", DEFAULT_REUSABILITY),
+        "penalty": user_rules.get("penalty", DEFAULT_PENALTY),
+    }
+
 
 def load_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
     with open(config_path, "r", encoding="utf-8") as f:
