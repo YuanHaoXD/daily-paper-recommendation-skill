@@ -1,0 +1,111 @@
+# Daily Paper Recommendation config example
+# Copy to ~/scripts/paper-daily/config.yaml and customize.
+
+whitelist:
+  # Multimodal LLM / VLM
+  - multimodal llm
+  - multimodal large language model
+  - vision language model
+  - vlm
+  - mllm
+  - omni-modal
+
+  # VLA / robotics
+  - vision-language-action
+  - vision language action
+  - vla
+  - robot policy
+  - robot manipulation
+  - embodied ai
+  - openvla
+
+  # Video tokenization
+  - video tokenizer
+  - video tokenization
+  - visual tokenization
+  - temporal latent
+
+  # Document understanding
+  - document understanding
+  - ocr-free
+  - layout understanding
+  - document intelligence
+  - scene text
+
+  # Image generation/editing
+  - text-to-image
+  - image generation
+  - image editing
+  - diffusion model
+
+  # Visual representation
+  - visual encoder
+  - perception encoder
+  - visual representation
+  - clip
+  - dino
+
+blacklist:
+  - reinforcement learning
+  - rl-only
+  - text-only
+  - medical imaging
+  - clinical
+  - drug discovery
+  - protein
+  - genomics
+  - autonomous driving
+  - point cloud
+  - speech recognition
+  - music generation
+
+push:
+  daily_target: 5
+  include_classic: true
+
+fetch:
+  arxiv_categories:
+    - cs.CV
+    - cs.CL
+    - cs.RO
+    - cs.AI
+  days_back: 10
+  max_per_category: 50
+  include_huggingface: true
+  include_papers_with_code: true
+
+min_push_score: 1.5
+
+# Multi-dimensional ranking weights.
+scoring_v2:
+  interest_fit: 0.34
+  method_novelty: 0.22
+  evidence_strength: 0.18
+  reusability: 0.18
+  keyword_coverage: 0.08
+  penalty: 1.0
+
+paths:
+  output_dir: ~/docs/paper-daily
+  pdf_dir: ~/docs/paper-daily/pdfs
+  ocr_tmp_dir: /tmp/paddle_ocr
+
+memory:
+  file_path: ~/docs/paper-daily/memory.json
+  exclude_read: true
+
+ocr:
+  preferred: paddleocr
+  paddleocr_preset: academic
+  mineru_model: vlm
+
+feishu:
+  enabled: false
+  # Put your own parent folder token here if enabled=true.
+  folder_token: ""
+
+llm:
+  orchestrator_model: glm-5.2
+  orchestrator_provider: zai
+  reader_model: MiniMax-M3
+  reader_provider: minimax-cn

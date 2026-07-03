@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configs and secrets
+config.yaml
+.env
+*.env
+secrets.*
+
+# Generated data
+raw_*.json
+scored_*.json
+top_*.json
+memory.json
+pdfs/
+*.pdf
+readable_*.md
+deep_read_*.md
+overview_*.md
+overview_input_*.md
+feishu_links_*.json
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
