@@ -248,22 +248,18 @@ def novelty_score(text: str, novelty: dict[str, Any]) -> tuple[float, list[str]]
     return round(min(score, 10.0), 2), reasons
 
 
-def evidence_score(text: str) -> tuple[float, list[str]]:
+def evidence_score(text: str, evidence: dict[str, Any]) -> tuple[float, list[str]]:
     """Experiment/data credibility from abstract-level evidence."""
     reasons: list[str] = []
     score = 0.0
-    if has_any(text, ["real robot", "real-world", "on real", "real robots", "real-world experiments"]):
-        score += 2.5; reasons.append("真实机器人/真实场景")
-    if has_any(text, ["simulation", "simulated", "sim-to-real"]):
-        score += 1.0; reasons.append("仿真实验")
-    if has_any(text, ["benchmark", "benchmarks", "dataset", "large-scale"]):
-        score += 1.3; reasons.append("数据集/benchmark/规模")
-    if has_any(text, ["ablation", "extensive experiments", "outperform", "state-of-the-art"]):
-        score += 1.0; reasons.append("对比/消融/实验声明")
-    if re.search(r"\b\d+(\.\d+)?\s*(hours?|episodes?|tasks?|demonstrations?|rollouts?|%|k\b|m\b)", text):
-        score += 1.2; reasons.append("摘要含具体规模/数字")
-    if has_any(text, ["code is available", "github.com", "project page", "code available"]):
-        score += 0.8; reasons.append("代码/项目可用")
+    for rule in evidence["rules"]:
+        if has_any(text, rule["match"]):
+            score += rule["score"]
+            reasons.append(rule["reason"])
+    numeric_pattern = evidence["numeric_pattern"]
+    if re.search(numeric_pattern["regex"], text):
+        score += numeric_pattern["score"]
+        reasons.append(numeric_pattern["reason"])
     return round(min(score, 10.0), 2), reasons
 
 

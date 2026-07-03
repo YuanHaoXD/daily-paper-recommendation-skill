@@ -46,3 +46,15 @@ def test_novelty_score_with_default_rules():
     score, reasons = score_papers.novelty_score(text, score_papers.DEFAULT_NOVELTY)
     assert score == 5.05
     assert reasons == ["机制/范式信号×2", "范式/规模信号×3", "营销式新颖词×1(低权重)"]
+
+
+def test_evidence_score_with_default_rules():
+    text = "real-world experiments show state-of-the-art performance with 50 tasks and code available"
+    score, reasons = score_papers.evidence_score(text, score_papers.DEFAULT_EVIDENCE)
+    assert score == 5.5
+    assert reasons == [
+        "真实机器人/真实场景",
+        "对比/消融/实验声明",
+        "代码/项目可用",
+        "摘要含具体规模/数字",
+    ]
