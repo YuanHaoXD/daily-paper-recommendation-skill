@@ -331,7 +331,7 @@ def score_paper(paper: dict[str, Any], config: dict[str, Any], memory: dict[str,
     if not matched:
         return None
 
-    interest, domains, primary = domain_score(text, DEFAULT_DOMAINS)
+    interest, domains, primary = domain_score(text)
     novelty, novelty_reasons = novelty_score(text)
     evidence, evidence_reasons = evidence_score(text)
     reuse, reuse_reasons = reusability_score(text)
