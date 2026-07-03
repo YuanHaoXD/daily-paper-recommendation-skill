@@ -205,42 +205,13 @@ def count_any(text: str, phrases: list[str]) -> int:
     return sum(1 for p in phrases if p in text)
 
 
-def domain_score(text: str) -> tuple[float, list[str], str]:
+def domain_score(text: str, domains: list[dict[str, Any]]) -> tuple[float, list[str], str]:
     """User-interest fit. Returns score 0-10, matched domain labels, primary domain."""
-    domains: list[tuple[str, float, list[str]]] = [
-        ("VLA/机器人", 10.0, [
-            "vision-language-action", "vision language action", " vla", "vla ",
-            "robot manipulation", "robot policy", "robotic manipulation", "dexterous",
-            "bimanual", "embodied", "openvla", "action model", "manipulation task",
-        ]),
-        ("MMLLM/VLM", 9.0, [
-            "multimodal large language model", "multimodal llm", " mllm", "mllm ",
-            "vision-language model", "vlm", "qwen-vl", "internvl", "llava", "omni-modal",
-        ]),
-        ("触觉/接触感知", 9.0, [
-            "tactile", "touch", "visuo-tactile", "contact-rich", "force feedback", "dexterous",
-        ]),
-        ("文档理解/OCR-Free", 8.5, [
-            "document understanding", "document intelligence", "ocr-free", "layout understanding",
-            "scene text", "text rendering", "document ai",
-        ]),
-        ("视频Tokenizer/视频表示", 8.0, [
-            "video tokenizer", "video tokenization", "visual tokenization", "video codec",
-            "temporal latent", "spatial-temporal",
-        ]),
-        ("视觉编码器/表征", 7.5, [
-            "visual encoder", "perception encoder", "visual representation", "clip", "dino",
-            "vision-language pretraining",
-        ]),
-        ("图像生成/编辑", 7.0, [
-            "text-to-image", "image generation", "image editing", "diffusion model", "visual generation",
-        ]),
-        ("实时/交互", 6.5, ["real-time", "streaming", "full-duplex", "interaction"]),
-    ]
     matched: list[str] = []
     best = 0.0
     primary = ""
-    for label, weight, phrases in domains:
+    for d in domains:
+        label, weight, phrases = d["label"], d["weight"], d["phrases"]
         c = count_any(text, phrases)
         if c:
             matched.append(label)
@@ -360,7 +331,7 @@ def score_paper(paper: dict[str, Any], config: dict[str, Any], memory: dict[str,
     if not matched:
         return None
 
-    interest, domains, primary = domain_score(text)
+    interest, domains, primary = domain_score(text, DEFAULT_DOMAINS)
     novelty, novelty_reasons = novelty_score(text)
     evidence, evidence_reasons = evidence_score(text)
     reuse, reuse_reasons = reusability_score(text)

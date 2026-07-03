@@ -23,3 +23,19 @@ def test_get_scoring_rules_field_level_override():
     # 其他字段没被用户覆盖，应保持默认值
     assert result["novelty"] == score_papers.DEFAULT_NOVELTY
     assert result["penalty"] == score_papers.DEFAULT_PENALTY
+
+
+def test_domain_score_single_domain_with_default_rules():
+    text = "vision-language-action model for robot manipulation with real-time feedback"
+    score, matched, primary = score_papers.domain_score(text, score_papers.DEFAULT_DOMAINS)
+    assert score == 10.0
+    assert matched == ["VLA/机器人", "实时/交互"]
+    assert primary == "VLA/机器人"
+
+
+def test_domain_score_custom_rules():
+    custom_domains = [{"label": "Test", "weight": 5.0, "phrases": ["testphrase"]}]
+    score, matched, primary = score_papers.domain_score("this has testphrase in it", custom_domains)
+    assert score == 5.0
+    assert matched == ["Test"]
+    assert primary == "Test"
