@@ -109,3 +109,242 @@ llm:
   orchestrator_provider: zai
   reader_model: MiniMax-M3
   reader_provider: minimax-cn
+
+# 多维打分规则。这里的每一项都会被 score_papers.py 的 domain_score /
+# novelty_score / evidence_score / reusability_score / penalty_score 读取。
+# 缺失字段时脚本会退回代码内置的默认值（与本示例一致），
+# 所以旧的 config.yaml 不改也能正常运行。
+scoring_rules:
+
+  # interest_fit 维度：论文与你研究方向的匹配度（0-10分）。
+  # 命中的 phrases 越多、weight 越高，分数越高；命中两个及以上不同 domain 会有 +0.8 的多样性加成。
+  # label:   人类可读的方向名称，用于 primary_domain / domain_matched 展示。
+  # weight:  该方向的基础分（0-10），决定这个领域对你有多重要。
+  # phrases: 命中匹配用的关键词/短语（小写，子串匹配），命中数量在 weight 基础上略微加分，最高到10。
+  domains:
+    - label: "VLA/机器人"
+      weight: 10.0
+      phrases:
+        - "vision-language-action"
+        - "vision language action"
+        - " vla"
+        - "vla "
+        - "robot manipulation"
+        - "robot policy"
+        - "robotic manipulation"
+        - "dexterous"
+        - "bimanual"
+        - "embodied"
+        - "openvla"
+        - "action model"
+        - "manipulation task"
+    - label: "MMLLM/VLM"
+      weight: 9.0
+      phrases:
+        - "multimodal large language model"
+        - "multimodal llm"
+        - " mllm"
+        - "mllm "
+        - "vision-language model"
+        - "vlm"
+        - "qwen-vl"
+        - "internvl"
+        - "llava"
+        - "omni-modal"
+    - label: "触觉/接触感知"
+      weight: 9.0
+      phrases:
+        - "tactile"
+        - "touch"
+        - "visuo-tactile"
+        - "contact-rich"
+        - "force feedback"
+        - "dexterous"
+    - label: "文档理解/OCR-Free"
+      weight: 8.5
+      phrases:
+        - "document understanding"
+        - "document intelligence"
+        - "ocr-free"
+        - "layout understanding"
+        - "scene text"
+        - "text rendering"
+        - "document ai"
+    - label: "视频Tokenizer/视频表示"
+      weight: 8.0
+      phrases:
+        - "video tokenizer"
+        - "video tokenization"
+        - "visual tokenization"
+        - "video codec"
+        - "temporal latent"
+        - "spatial-temporal"
+    - label: "视觉编码器/表征"
+      weight: 7.5
+      phrases:
+        - "visual encoder"
+        - "perception encoder"
+        - "visual representation"
+        - "clip"
+        - "dino"
+        - "vision-language pretraining"
+    - label: "图像生成/编辑"
+      weight: 7.0
+      phrases:
+        - "text-to-image"
+        - "image generation"
+        - "image editing"
+        - "diffusion model"
+        - "visual generation"
+    - label: "实时/交互"
+      weight: 6.5
+      phrases:
+        - "real-time"
+        - "streaming"
+        - "full-duplex"
+        - "interaction"
+
+  # method_novelty 维度：机制/范式新颖性，区别于纯营销式新颖词。
+  novelty:
+    # strong: 命中一次得 1.15 分，最多累计到 6.5 分（真正的方法/机制信号）。
+    strong:
+      - "pre-training"
+      - "pretraining"
+      - "foundation"
+      - "unified"
+      - "transferable"
+      - "new modality"
+      - "modality expansion"
+      - "world model"
+      - "latent"
+      - "tokenizer"
+      - "flow matching"
+      - "diffusion policy"
+      - "mixture"
+      - "expert"
+      - "mask"
+      - "subspace"
+      - "arithmetic"
+      - "compositional"
+      - "alignment"
+      - "scaling"
+      - "dataset"
+      - "benchmark"
+    # paradigm: 命中一次得 0.9 分，最多累计到 2.5 分（范式/规模级信号）。
+    paradigm:
+      - "first"
+      - "first systematic"
+      - "large-scale"
+      - "paradigm"
+      - "framework"
+      - "generalization"
+      - "transfer"
+    # weak_marketing: 命中一次只得 0.25 分，最多累计到 1.0 分（营销词，故意压低权重）。
+    weak_marketing:
+      - "novel"
+      - "state-of-the-art"
+      - "outperform"
+      - "extensive experiments"
+      - "superior performance"
+    weights:
+      strong_per_hit: 1.15
+      strong_cap: 6.5
+      paradigm_per_hit: 0.9
+      paradigm_cap: 2.5
+      weak_marketing_per_hit: 0.25
+      weak_marketing_cap: 1.0
+
+  # evidence_strength 维度：摘要级别的实验/数据可信度信号。
+  # 每条规则命中即加对应 score，reason 用于 score_reasons 里展示原因。
+  # numeric_pattern 是特殊规则：正则匹配摘要里的具体规模数字（小时数/任务数/百分比等）。
+  evidence:
+    rules:
+      - match: ["real robot", "real-world", "on real", "real robots", "real-world experiments"]
+        score: 2.5
+        reason: "真实机器人/真实场景"
+      - match: ["simulation", "simulated", "sim-to-real"]
+        score: 1.0
+        reason: "仿真实验"
+      - match: ["benchmark", "benchmarks", "dataset", "large-scale"]
+        score: 1.3
+        reason: "数据集/benchmark/规模"
+      - match: ["ablation", "extensive experiments", "outperform", "state-of-the-art"]
+        score: 1.0
+        reason: "对比/消融/实验声明"
+      - match: ["code is available", "github.com", "project page", "code available"]
+        score: 0.8
+        reason: "代码/项目可用"
+    numeric_pattern:
+      regex: '\b\d+(\.\d+)?\s*(hours?|episodes?|tasks?|demonstrations?|rollouts?|%|k\b|m\b)'
+      score: 1.2
+      reason: "摘要含具体规模/数字"
+
+  # reusability 维度：方法是否可复用，而非只适用于单一狭窄场景。
+  reusability:
+    # reusable: 命中一次得 1.1 分，最多累计到 9.0 分。
+    reusable:
+      - "unified"
+      - "framework"
+      - "pre-training"
+      - "pretraining"
+      - "dataset"
+      - "benchmark"
+      - "one-shot"
+      - "zero-shot"
+      - "few-shot"
+      - "adaptation"
+      - "transfer"
+      - "generalization"
+      - "scalable"
+      - "offline"
+      - "data augmentation"
+      - "subspace"
+      - "mask"
+      - "tokenizer"
+    # narrow: 命中一次扣 0.4 分，最多扣 2.0 分（窄任务信号）。
+    narrow:
+      - "furniture"
+      - "single"
+      - "specific"
+      - "toy"
+      - "case study"
+    weights:
+      reusable_per_hit: 1.1
+      reusable_cap: 9.0
+      narrow_per_hit: 0.4
+      narrow_cap: 2.0
+
+  # penalty 维度：命中即扣分，扣分累计上限 6.0。
+  penalty:
+    # 命中与你研究方向弱相关/黑名单邻近方向，扣分较重。
+    weak_domains:
+      keywords: ["autonomous driving", "medical", "clinical", "drug", "protein", "genomics", "point cloud", "speech recognition", "music generation"]
+      score: 4.0
+      reason: "命中低兴趣/黑名单相邻方向"
+    # 没有匹配到任何强方向，或只匹配到"实时/交互"这种弱方向。
+    weak_primary_domain:
+      domains: ["", "实时/交互"]
+      score: 1.0
+      reason: "核心方向弱"
+    # 综述/调研类论文降权。
+    survey:
+      keywords: ["survey", "review"]
+      score: 1.0
+      reason: "综述/调研类降权"
+    # 偏垂直应用领域（不是你的核心方向），除非方法本身特别强。
+    vertical_app:
+      keywords: ["e-commerce", "industrial anomaly", "anomaly detection", "remote sensing", "medical", "scientific image"]
+      score: 1.2
+      reason: "偏垂直应用，除非方法特别强"
+    # 偏单一应用场景（如只做家具组装），除非论文强调泛化/长程能力。
+    narrow_app:
+      keywords: ["furniture", "assembly"]
+      exceptions: ["generalization", "progress", "long-horizon"]
+      score: 0.8
+      reason: "偏单一应用"
+    # 偏纯 benchmark 论文（没有提出新方法/框架/模型）。
+    pure_benchmark:
+      keywords: ["benchmarking", "benchmark "]
+      exceptions: ["method", "framework", "model", "pre-training", "training"]
+      score: 0.8
+      reason: "偏纯 benchmark"
