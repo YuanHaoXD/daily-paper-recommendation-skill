@@ -44,8 +44,8 @@ def test_domain_score_custom_rules():
 def test_novelty_score_with_default_rules():
     text = "a unified pre-training framework with large-scale novel results and generalization"
     score, reasons = score_papers.novelty_score(text, score_papers.DEFAULT_NOVELTY)
-    assert score == 5.05
-    assert reasons == ["机制/范式信号×2", "范式/规模信号×3", "营销式新颖词×1(低权重)"]
+    assert score == 1.4
+    assert reasons == ["机制/范式信号×1", "营销式新颖词×1(低权重)"]
 
 
 def test_evidence_score_with_default_rules():
@@ -98,11 +98,25 @@ def test_score_paper_end_to_end_with_default_rules():
     assert result is not None
     assert result["scores"] == {
         "interest_fit": 10.0,
-        "method_novelty": 4.8,
+        "method_novelty": 1.15,
         "evidence_strength": 4.6,
-        "reusability": 4.4,
+        "reusability": 3.3,
         "keyword_coverage": 1.2,
         "penalty": 0.0,
     }
     assert result["primary_domain"] == "VLA/机器人"
-    assert result["total_score"] == 6.17
+    assert result["total_score"] == 5.17
+
+
+def test_default_scoring_rules_have_no_cross_dimension_overlap():
+    novelty_words = set(score_papers.DEFAULT_NOVELTY["strong"]) | set(score_papers.DEFAULT_NOVELTY["paradigm"])
+    reusability_words = set(score_papers.DEFAULT_REUSABILITY["reusable"])
+    evidence_words = set()
+    for rule in score_papers.DEFAULT_EVIDENCE["rules"]:
+        evidence_words.update(rule["match"])
+    for rule in score_papers.DEFAULT_EVIDENCE["post_numeric_rules"]:
+        evidence_words.update(rule["match"])
+
+    assert novelty_words & reusability_words == set()
+    assert novelty_words & evidence_words == set()
+    assert reusability_words & evidence_words == set()

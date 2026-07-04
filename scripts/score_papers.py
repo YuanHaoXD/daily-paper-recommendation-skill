@@ -83,12 +83,12 @@ DEFAULT_DOMAINS: list[dict[str, Any]] = [
 
 DEFAULT_NOVELTY: dict[str, Any] = {
     "strong": [
-        "pre-training", "pretraining", "foundation", "unified", "transferable",
+        "pre-training", "pretraining", "foundation", "transferable",
         "new modality", "modality expansion", "world model", "latent", "tokenizer",
         "flow matching", "diffusion policy", "mixture", "expert", "mask", "subspace",
-        "arithmetic", "compositional", "alignment", "scaling", "dataset", "benchmark",
+        "arithmetic", "compositional", "alignment", "scaling",
     ],
-    "paradigm": ["first", "first systematic", "large-scale", "paradigm", "framework", "generalization", "transfer"],
+    "paradigm": ["first", "first systematic", "paradigm"],
     "weak_marketing": ["novel", "state-of-the-art", "outperform", "extensive experiments", "superior performance"],
     "weights": {
         "strong_per_hit": 1.15,
@@ -131,9 +131,9 @@ DEFAULT_EVIDENCE: dict[str, Any] = {
 
 DEFAULT_REUSABILITY: dict[str, Any] = {
     "reusable": [
-        "unified", "framework", "pre-training", "pretraining", "dataset", "benchmark",
-        "one-shot", "zero-shot", "few-shot", "adaptation", "transfer", "generalization",
-        "scalable", "offline", "data augmentation", "subspace", "mask", "tokenizer",
+        "unified", "framework", "one-shot", "zero-shot", "few-shot",
+        "adaptation", "transfer", "generalization", "scalable", "offline",
+        "data augmentation",
     ],
     "narrow": ["furniture", "single", "specific", "toy", "case study"],
     "weights": {
