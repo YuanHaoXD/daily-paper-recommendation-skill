@@ -432,8 +432,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--config", default=str(CONFIG_PATH), help="config.yaml path")
     ap.add_argument("--output-dir", default=None, help="override output directory")
     ap.add_argument("--ignore-memory", action="store_true", help="do not exclude memory.json read_papers; useful for replay tests")
-    ap.add_argument("--output-suffix", default="", help="suffix for output files, e.g. _v2_test -> top_YYYY-MM-DD_v2_test.json")
-    ap.add_argument("--top-k", type=int, default=None, help="override push.daily_target")
+    ap.add_argument("--output-suffix", default="", help="suffix for output files, e.g. _v2_test -> shortlist_YYYY-MM-DD_v2_test.json")
+    ap.add_argument("--top-k", type=int, default=None, help="override push.shortlist_size")
     ap.add_argument("--dry-run", action="store_true", help="print ranking without writing top/scored JSON")
     return ap.parse_args()
 
@@ -461,21 +461,21 @@ def main() -> None:
 
     scored.sort(key=lambda x: x.get("total_score", 0), reverse=True)
 
-    target = args.top_k or config.get("push", {}).get("daily_target", 5)
+    target = args.top_k or config.get("push", {}).get("shortlist_size", 25)
     min_score = config.get("min_push_score", 1.5)
-    top = [p for p in scored if p.get("total_score", 0) >= min_score][:target]
+    shortlist = [p for p in scored if p.get("total_score", 0) >= min_score][:target]
 
     if not args.dry_run:
         output_dir.mkdir(parents=True, exist_ok=True)
-        top_path = output_dir / f"top_{today}{args.output_suffix}.json"
+        shortlist_path = output_dir / f"shortlist_{today}{args.output_suffix}.json"
         scored_path = output_dir / f"scored_{today}{args.output_suffix}.json"
-        top_path.write_text(json.dumps(top, ensure_ascii=False, indent=2), encoding="utf-8")
+        shortlist_path.write_text(json.dumps(shortlist, ensure_ascii=False, indent=2), encoding="utf-8")
         scored_path.write_text(json.dumps(scored, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"Wrote {top_path}")
+        print(f"Wrote {shortlist_path}")
         print(f"Wrote {scored_path}")
 
-    print(f"Raw {len(raw_papers)} -> dedup {len(papers)} -> scored {len(scored)}, top {len(top)} selected (threshold {min_score}):")
-    for i, p in enumerate(top, 1):
+    print(f"Raw {len(raw_papers)} -> dedup {len(papers)} -> scored {len(scored)}, shortlist {len(shortlist)} selected (threshold {min_score}):")
+    for i, p in enumerate(shortlist, 1):
         print(f"  {i}. [{p['total_score']}/10] {p.get('title', '')[:90]}")
         print(f"     domain: {p.get('primary_domain')} | scores: {p.get('scores')}")
         print(f"     reasons: {p.get('score_reasons')}")

@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -120,3 +121,46 @@ def test_default_scoring_rules_have_no_cross_dimension_overlap():
     assert novelty_words & reusability_words == set()
     assert novelty_words & evidence_words == set()
     assert reusability_words & evidence_words == set()
+
+
+def test_main_writes_shortlist_file_capped_by_shortlist_size(tmp_path, monkeypatch):
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        "whitelist:\n"
+        "  - test keyword\n"
+        "blacklist: []\n"
+        "push:\n"
+        "  shortlist_size: 2\n"
+        "min_push_score: 0\n",
+        encoding="utf-8",
+    )
+    raw_path = tmp_path / "raw_2026-01-01.json"
+    papers = [
+        {
+            "id": f"2601.0000{i}",
+            "title": f"Test keyword paper {i}",
+            "abstract": "test keyword abstract",
+            "source": "arxiv",
+        }
+        for i in range(1, 5)
+    ]
+    raw_path.write_text(json.dumps(papers), encoding="utf-8")
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "score_papers.py",
+            "--config", str(config_path),
+            "--date", "2026-01-01",
+            "--output-dir", str(tmp_path),
+        ],
+    )
+    score_papers.main()
+
+    shortlist_path = tmp_path / "shortlist_2026-01-01.json"
+    old_top_path = tmp_path / "top_2026-01-01.json"
+    assert shortlist_path.exists()
+    assert not old_top_path.exists()
+    shortlist = json.loads(shortlist_path.read_text(encoding="utf-8"))
+    assert len(shortlist) == 2
