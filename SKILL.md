@@ -54,12 +54,14 @@ Recommended installation layout:
 ├── mineru.py                    # optional fallback, requires MinerU token
 └── prompts/
     ├── deep_read_readable_v1.md
-    └── daily_overview_v1.md
+    ├── daily_overview_v1.md
+    └── paper_ranking_v1.md
 
 ~/docs/paper-daily/
 ├── raw_YYYY-MM-DD.json
 ├── scored_YYYY-MM-DD.json
-├── top_YYYY-MM-DD.json
+├── shortlist_YYYY-MM-DD.json
+├── ranked_YYYY-MM-DD.json
 ├── memory.json
 ├── pdfs/<arxiv_id>.pdf
 ├── readable_<arxiv_id>.md
@@ -77,7 +79,9 @@ Important knobs:
 
 - `whitelist`: research terms that should be considered.
 - `blacklist`: terms to exclude.
-- `push.daily_target`: number of papers to recommend each day.
+- `push.daily_target`: number of papers to recommend each day (final count after LLM re-ranking).
+- `push.shortlist_size`: number of candidates `score_papers.py` hands to the LLM re-ranking step.
+- `llm_ranking.enabled` and `llm_ranking.interest_description`: control the LLM batch re-ranking step (see "LLM Batch Re-ranking" below).
 - `fetch.arxiv_categories`: arXiv categories to scan.
 - `fetch.days_back`: how far back to search.
 - `scoring_v2`: multi-dimensional scoring weights.
@@ -130,7 +134,20 @@ python scripts/score_papers.py --date 2026-07-03 --ignore-memory --dry-run --top
 python scripts/score_papers.py --date 2026-07-03 --ignore-memory --output-suffix _test --top-k 8
 ```
 
-Completion criterion: `top_YYYY-MM-DD.json` contains deduplicated selected papers, and `scored_YYYY-MM-DD.json` contains all scored candidates plus reasons.
+Completion criterion: `shortlist_YYYY-MM-DD.json` contains a wider deduplicated candidate list (`push.shortlist_size` papers), and `scored_YYYY-MM-DD.json` contains all scored candidates plus reasons. `shortlist_YYYY-MM-DD.json` is not the final recommendation — see "LLM Batch Re-ranking" below.
+
+## LLM Batch Re-ranking
+
+`score_papers.py`'s heuristic scorer is a keyword-level pre-filter, not a semantic judge. After it produces `shortlist_YYYY-MM-DD.json`, Hermes performs one batch LLM call (not one call per paper) to re-rank the shortlist semantically:
+
+1. Read `shortlist_YYYY-MM-DD.json`, `prompts/paper_ranking_v1.md`, and `config.yaml`'s `llm_ranking.interest_description`.
+2. Substitute `{{interest_description}}` and `{{shortlist_json}}` into the prompt template.
+3. Send one LLM call with the filled-in prompt.
+4. Parse the model's JSON array response (each item is a shortlist paper plus an `llm_reason` field) and write it to `ranked_YYYY-MM-DD.json`. The array may have fewer than `push.daily_target` items if the model judges fewer papers are worth recommending.
+
+If `llm_ranking.enabled` is `false`, skip this step: copy the first `push.daily_target` papers from `shortlist_YYYY-MM-DD.json` into `ranked_YYYY-MM-DD.json` unchanged (no `llm_reason` field).
+
+Completion criterion: `ranked_YYYY-MM-DD.json` exists, contains at most `push.daily_target` papers, and every paper in it has an `llm_reason` field unless `llm_ranking.enabled` is `false`.
 
 ## PDF and OCR
 
@@ -279,15 +296,16 @@ Recommended split:
 Cron prompt must be self-contained. It should include:
 
 1. Fetch papers.
-2. Score papers.
-3. Download PDFs.
-4. OCR PDFs.
-5. Generate readable per-paper deep reads.
-6. Run quality checks.
-7. Generate daily overview.
-8. Optionally publish to Feishu/Lark.
-9. Update memory only after successful delivery.
-10. Reply with a short summary and links.
+2. Score papers (produces `shortlist_YYYY-MM-DD.json`).
+3. LLM batch re-rank the shortlist using `prompts/paper_ranking_v1.md` (produces `ranked_YYYY-MM-DD.json`).
+4. Download PDFs for papers in `ranked_YYYY-MM-DD.json`.
+5. OCR PDFs.
+6. Generate readable per-paper deep reads.
+7. Run quality checks.
+8. Generate daily overview (reads `ranked_YYYY-MM-DD.json` via `build_overview_input.py`).
+9. Optionally publish to Feishu/Lark.
+10. Update memory only after successful delivery.
+11. Reply with a short summary and links.
 
 Completion criterion: `hermes cron list` shows the job active, last run OK, model/provider pinned, and delivery target configured.
 
@@ -333,8 +351,9 @@ Do not permanently change config. Use a temporary config or targeted arXiv searc
 
 - [ ] `config.yaml` exists and contains no secrets.
 - [ ] `fetch_papers.py` generates `raw_YYYY-MM-DD.json`.
-- [ ] `score_papers.py` generates `scored_YYYY-MM-DD.json` and `top_YYYY-MM-DD.json`.
-- [ ] Top papers have no duplicate title or arXiv ID.
+- [ ] `score_papers.py` generates `scored_YYYY-MM-DD.json` and `shortlist_YYYY-MM-DD.json`.
+- [ ] Shortlist papers have no duplicate title or arXiv ID.
+- [ ] `ranked_YYYY-MM-DD.json` exists and has at most `push.daily_target` papers.
 - [ ] Each PDF exists under `pdfs/`.
 - [ ] Each OCR output has `full_markdown.md`.
 - [ ] Each readable deep-read passes `quality_check.py`.

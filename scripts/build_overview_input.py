@@ -48,9 +48,9 @@ def find_deep_read(arxiv_id: str, date: str, doc_dir: Path) -> Path | None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=datetime.now().strftime("%Y-%m-%d"))
-    ap.add_argument("--doc-dir", default=str(DEFAULT_DOC_DIR), help="directory containing top/readable files")
+    ap.add_argument("--doc-dir", default=str(DEFAULT_DOC_DIR), help="directory containing ranked/readable files")
     ap.add_argument("--prompt", default=str(DEFAULT_PROMPT_PATH), help="daily overview prompt path")
-    ap.add_argument("--top-json", default=None)
+    ap.add_argument("--ranked-json", default=None)
     ap.add_argument("--output", default=None)
     ap.add_argument("--per-paper-char-limit", type=int, default=5000)
     args = ap.parse_args()
@@ -58,13 +58,13 @@ def main() -> int:
     date = args.date
     doc_dir = Path(args.doc_dir).expanduser()
     prompt_path = Path(args.prompt).expanduser()
-    top_path = Path(args.top_json).expanduser() if args.top_json else doc_dir / f"top_{date}.json"
+    ranked_path = Path(args.ranked_json).expanduser() if args.ranked_json else doc_dir / f"ranked_{date}.json"
     out_path = Path(args.output).expanduser() if args.output else doc_dir / f"overview_input_{date}.md"
 
-    if not top_path.exists():
-        raise SystemExit(f"top json not found: {top_path}")
+    if not ranked_path.exists():
+        raise SystemExit(f"ranked json not found: {ranked_path}")
 
-    papers = json.loads(top_path.read_text(encoding="utf-8"))
+    papers = json.loads(ranked_path.read_text(encoding="utf-8"))
     prompt = prompt_path.read_text(encoding="utf-8") if prompt_path.exists() else ""
 
     chunks: list[str] = []
