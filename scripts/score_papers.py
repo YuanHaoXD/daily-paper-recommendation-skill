@@ -434,7 +434,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--ignore-memory", action="store_true", help="do not exclude memory.json read_papers; useful for replay tests")
     ap.add_argument("--output-suffix", default="", help="suffix for output files, e.g. _v2_test -> shortlist_YYYY-MM-DD_v2_test.json")
     ap.add_argument("--top-k", type=int, default=None, help="override push.shortlist_size")
-    ap.add_argument("--dry-run", action="store_true", help="print ranking without writing top/scored JSON")
+    ap.add_argument("--dry-run", action="store_true", help="print ranking without writing shortlist/scored JSON")
     return ap.parse_args()
 
 
