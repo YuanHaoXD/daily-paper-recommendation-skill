@@ -74,7 +74,9 @@ Important fields:
 
 - `whitelist`: topics you care about.
 - `blacklist`: topics you do not want.
-- `push.daily_target`: how many papers per day.
+- `push.daily_target`: how many papers per day (final count after LLM re-ranking).
+- `push.shortlist_size`: how many heuristic candidates get handed to the LLM re-ranking step.
+- `llm_ranking.interest_description`: free-text description of your research interests, used by the LLM batch re-ranking step (see `SKILL.md`'s "LLM Batch Re-ranking" section).
 - `fetch.days_back`: search window.
 - `scoring_v2`: ranking weights.
 - `scoring_rules`: the domain labels and novelty/evidence/reusability/penalty
@@ -127,15 +129,16 @@ Example intent:
 ```text
 Every day at 08:00:
 1. cd ~/scripts/paper-daily
-2. run fetch_papers.py and score_papers.py
-3. download top PDFs
-4. OCR each PDF
-5. use a strong reader model to write readable_<id>.md using prompts/deep_read_readable_v1.md
-6. run quality_check.py
-7. build overview input and write overview_YYYY-MM-DD.md
-8. optionally create Feishu/Lark docs
-9. update memory.json only after successful delivery
-10. reply with concise links
+2. run fetch_papers.py and score_papers.py (produces shortlist_YYYY-MM-DD.json)
+3. LLM batch re-rank the shortlist using prompts/paper_ranking_v1.md (produces ranked_YYYY-MM-DD.json)
+4. download PDFs for papers in ranked_YYYY-MM-DD.json
+5. OCR each PDF
+6. use a strong reader model to write readable_<id>.md using prompts/deep_read_readable_v1.md
+7. run quality_check.py
+8. build overview input and write overview_YYYY-MM-DD.md
+9. optionally create Feishu/Lark docs
+10. update memory.json only after successful delivery
+11. reply with concise links
 ```
 
 ## Output Style
@@ -175,6 +178,7 @@ scripts/paddleocr_vl.py          # optional PaddleOCR VL client
 scripts/mineru.py                # optional MinerU fallback
 prompts/deep_read_readable_v1.md # single-paper writer prompt
 prompts/daily_overview_v1.md     # daily overview prompt
+prompts/paper_ranking_v1.md      # LLM batch re-ranking prompt
 ```
 
 ## Security
