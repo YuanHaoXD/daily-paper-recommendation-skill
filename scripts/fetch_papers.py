@@ -84,34 +84,36 @@ def fetch_arxiv_papers(categories, days_back=2, max_per_category=50, failed_cate
 
     return papers
 
-def fetch_huggingface_papers():
-    """HuggingFace Daily Papers"""
+def fetch_huggingface_papers(days_back: int = 2):
+    """HuggingFace Daily Papers，按 days_back 过滤发布日期（和 fetch_arxiv_papers 语义一致）"""
+    since_date = (datetime.utcnow() - timedelta(days=days_back)).strftime("%Y%m%d")
     papers = []
-    try:
-        req = urllib.request.Request(
-            "https://huggingface.co/api/daily_papers",
-            headers={"User-Agent": "PaperDaily/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        
-        for item in data[:30]:
-            p = item.get("paper", {})
-            papers.append({
-                "id": f"hf_{p.get('id', '')}",
-                "title": p.get("title", "").strip(),
-                "abstract": p.get("summary", "").strip(),
-                "authors": [a.get("name", "") if isinstance(a, dict) else str(a) for a in p.get("authors", [])],
-                "published": item.get("publishedAt", ""),
-                "upvotes": item.get("upvotes", 0),
-                "link": f"https://huggingface.co/papers/{p.get('id', '')}",
-                "pdf_url": f"https://arxiv.org/pdf/{p.get('id', '')}" if p.get("id", "").startswith("24") else "",
-                "source": "huggingface",
-                "categories": [],
-            })
-    except Exception as e:
-        print(f"[HF] 失败: {e}")
-    
+
+    body = fetch_url_with_retry(
+        "https://huggingface.co/api/daily_papers",
+        headers={"User-Agent": "PaperDaily/1.0"},
+    )
+    data = json.loads(body.decode("utf-8"))
+
+    for item in data:
+        pub_date = (item.get("publishedAt") or "")[:10].replace("-", "")
+        if pub_date < since_date:
+            continue
+
+        p = item.get("paper", {})
+        papers.append({
+            "id": f"hf_{p.get('id', '')}",
+            "title": p.get("title", "").strip(),
+            "abstract": p.get("summary", "").strip(),
+            "authors": [a.get("name", "") if isinstance(a, dict) else str(a) for a in p.get("authors", [])],
+            "published": item.get("publishedAt", ""),
+            "upvotes": item.get("upvotes", 0),
+            "link": f"https://huggingface.co/papers/{p.get('id', '')}",
+            "pdf_url": f"https://arxiv.org/pdf/{p.get('id', '')}" if p.get("id", "").startswith("24") else "",
+            "source": "huggingface",
+            "categories": [],
+        })
+
     return papers
 
 def fetch_papers_with_code():
@@ -158,7 +160,10 @@ def main():
     
     # HuggingFace
     if fetch_config.get("include_huggingface", True):
-        all_papers.extend(fetch_huggingface_papers())
+        try:
+            all_papers.extend(fetch_huggingface_papers(days_back=fetch_config.get("days_back", 2)))
+        except Exception as e:
+            print(f"[HF] 失败: {e}")
     
     # Papers with Code
     if fetch_config.get("include_papers_with_code", True):

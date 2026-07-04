@@ -100,3 +100,42 @@ def test_fetch_arxiv_papers_works_without_failed_categories_arg(monkeypatch):
     papers = fetch_papers.fetch_arxiv_papers(["cs.CV"], days_back=2)
 
     assert papers == []
+
+
+def test_fetch_huggingface_papers_filters_by_days_back(monkeypatch):
+    now = datetime.utcnow()
+    recent_date = (now - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00.000Z")
+    old_date = (now - timedelta(days=30)).strftime("%Y-%m-%dT00:00:00.000Z")
+    fake_data = [
+        {
+            "publishedAt": recent_date,
+            "upvotes": 5,
+            "paper": {"id": "2607.00001", "title": "Recent Paper", "summary": "abstract"},
+        },
+        {
+            "publishedAt": old_date,
+            "upvotes": 1,
+            "paper": {"id": "2601.00002", "title": "Old Paper", "summary": "abstract"},
+        },
+    ]
+
+    monkeypatch.setattr(
+        fetch_papers,
+        "fetch_url_with_retry",
+        lambda *args, **kwargs: json.dumps(fake_data).encode("utf-8"),
+    )
+
+    papers = fetch_papers.fetch_huggingface_papers(days_back=2)
+
+    assert len(papers) == 1
+    assert papers[0]["id"] == "hf_2607.00001"
+
+
+def test_fetch_huggingface_papers_propagates_errors_to_caller(monkeypatch):
+    def always_fail(*args, **kwargs):
+        raise TimeoutError("simulated HF outage")
+
+    monkeypatch.setattr(fetch_papers, "fetch_url_with_retry", always_fail)
+
+    with pytest.raises(TimeoutError):
+        fetch_papers.fetch_huggingface_papers(days_back=2)
