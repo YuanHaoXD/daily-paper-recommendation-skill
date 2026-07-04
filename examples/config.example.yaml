@@ -60,7 +60,8 @@ blacklist:
   - music generation
 
 push:
-  daily_target: 5
+  daily_target: 5        # 最终推荐数量上限；LLM 精排允许返回更少
+  shortlist_size: 25      # score_papers.py 启发式预筛产出的候选数量，供 LLM 精排使用
   include_classic: true
 
 fetch:
@@ -75,6 +76,17 @@ fetch:
   include_papers_with_code: true
 
 min_push_score: 1.5
+
+# 大模型批量精排配置。score_papers.py 产出的 shortlist 由 Hermes 用
+# prompts/paper_ranking_v1.md 一次性打包送给大模型排序，产出最终 ranked_YYYY-MM-DD.json。
+llm_ranking:
+  enabled: true
+  # false 时跳过精排，直接取 shortlist 前 push.daily_target 篇作为 ranked 结果。
+  interest_description: |
+    我主要关注 VLA/机器人操作、多模态大模型(MMLLM/VLM)、触觉/接触感知、
+    文档理解、视频 tokenizer、视觉编码器等方向。偏好方法有范式价值、
+    实验可信、能复用到多个任务的论文；不太关心纯 benchmark 报告、
+    纯垂直应用包装、或者只是套用现有方法到新数据集的论文。
 
 # Multi-dimensional ranking weights.
 scoring_v2:
