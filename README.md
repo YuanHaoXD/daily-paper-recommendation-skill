@@ -4,7 +4,7 @@ A reusable Hermes skill and script bundle for daily research-paper recommendatio
 
 It can:
 
-- fetch recent papers from arXiv, Hugging Face Daily Papers, and Papers with Code;
+- fetch recent papers from arXiv and Hugging Face Daily Papers;
 - score papers using configurable research interests;
 - deduplicate arXiv/HF duplicates;
 - OCR selected PDFs with PaddleOCR VL / MinerU / local fallback;
