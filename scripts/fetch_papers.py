@@ -33,11 +33,11 @@ def fetch_url_with_retry(url: str, headers: dict, max_retries: int = 2, timeout:
                 time.sleep(2 ** attempt)
     raise last_error
 
-def fetch_arxiv_papers(categories, days_back=2, max_per_category=50):
+def fetch_arxiv_papers(categories, days_back=2, max_per_category=50, failed_categories: list | None = None):
     """arXiv API 抓取"""
     papers = []
     since_date = (datetime.utcnow() - timedelta(days=days_back)).strftime("%Y%m%d")
-    
+
     for cat in categories:
         base_url = "http://export.arxiv.org/api/query"
         params = {
@@ -48,22 +48,20 @@ def fetch_arxiv_papers(categories, days_back=2, max_per_category=50):
             "sortOrder": "descending",
         }
         url = f"{base_url}?{urllib.parse.urlencode(params)}"
-        
+
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "PaperDaily/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as response:
-                xml_data = response.read().decode("utf-8")
-            
+            xml_data = fetch_url_with_retry(url, headers={"User-Agent": "PaperDaily/1.0"}).decode("utf-8")
+
             ns = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
             root = ET.fromstring(xml_data)
-            
+
             for entry in root.findall("atom:entry", ns):
                 arxiv_id = entry.find("atom:id", ns).text.strip().split("/abs/")[-1]
                 pub_date = entry.find("atom:published", ns).text.strip()[:10].replace("-", "")
-                
+
                 if pub_date < since_date:
                     continue
-                
+
                 paper = {
                     "id": arxiv_id,
                     "title": entry.find("atom:title", ns).text.strip().replace("\n", " "),
@@ -76,12 +74,14 @@ def fetch_arxiv_papers(categories, days_back=2, max_per_category=50):
                     "source": "arxiv",
                 }
                 papers.append(paper)
-            
+
         except Exception as e:
             print(f"[arXiv] {cat} 失败: {e}")
-        
+            if failed_categories is not None:
+                failed_categories.append(cat)
+
         time.sleep(0.5)
-    
+
     return papers
 
 def fetch_huggingface_papers():
