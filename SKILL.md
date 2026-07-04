@@ -59,6 +59,7 @@ Recommended installation layout:
 
 ~/docs/paper-daily/
 ├── raw_YYYY-MM-DD.json
+├── fetch_report_YYYY-MM-DD.json
 ├── scored_YYYY-MM-DD.json
 ├── shortlist_YYYY-MM-DD.json
 ├── ranked_YYYY-MM-DD.json
@@ -350,7 +351,8 @@ Do not permanently change config. Use a temporary config or targeted arXiv searc
 ## Verification Checklist
 
 - [ ] `config.yaml` exists and contains no secrets.
-- [ ] `fetch_papers.py` generates `raw_YYYY-MM-DD.json`.
+- [ ] `fetch_papers.py` generates `raw_YYYY-MM-DD.json` and `fetch_report_YYYY-MM-DD.json`.
+- [ ] If `fetch_report_YYYY-MM-DD.json` shows any source with `status: "failed"`, the final reply to the user mentions the degradation (e.g. "HuggingFace source failed today, recommendations are arXiv-only").
 - [ ] `score_papers.py` generates `scored_YYYY-MM-DD.json` and `shortlist_YYYY-MM-DD.json`.
 - [ ] Shortlist papers have no duplicate title or arXiv ID.
 - [ ] `ranked_YYYY-MM-DD.json` exists and has at most `push.daily_target` papers.
