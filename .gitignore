@@ -23,6 +23,11 @@ overview_*.md
 overview_input_*.md
 feishu_links_*.json
 
+# The generated-content patterns above are broad enough to also match
+# prompt template filenames (e.g. prompts/deep_read_readable_v1.md);
+# explicitly keep everything under prompts/ tracked.
+!prompts/*.md
+
 # OS/editor
 .DS_Store
 .vscode/
