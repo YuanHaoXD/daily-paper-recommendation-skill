@@ -205,13 +205,15 @@ scoring_rules:
         - "interaction"
 
   # method_novelty 维度：机制/范式新颖性，区别于纯营销式新颖词。
+  # 注意：unified/framework/generalization/transfer 归属 reusability 维度，
+  # dataset/benchmark/large-scale 归属 evidence 维度，pre-training 等训练范式词归属本维度，
+  # 每个词只在唯一维度计分，避免跨维度重复加分。
   novelty:
     # strong: 命中一次得 1.15 分，最多累计到 6.5 分（真正的方法/机制信号）。
     strong:
       - "pre-training"
       - "pretraining"
       - "foundation"
-      - "unified"
       - "transferable"
       - "new modality"
       - "modality expansion"
@@ -228,17 +230,11 @@ scoring_rules:
       - "compositional"
       - "alignment"
       - "scaling"
-      - "dataset"
-      - "benchmark"
     # paradigm: 命中一次得 0.9 分，最多累计到 2.5 分（范式/规模级信号）。
     paradigm:
       - "first"
       - "first systematic"
-      - "large-scale"
       - "paradigm"
-      - "framework"
-      - "generalization"
-      - "transfer"
     # weak_marketing: 命中一次只得 0.25 分，最多累计到 1.0 分（营销词，故意压低权重）。
     weak_marketing:
       - "novel"
@@ -288,10 +284,6 @@ scoring_rules:
     reusable:
       - "unified"
       - "framework"
-      - "pre-training"
-      - "pretraining"
-      - "dataset"
-      - "benchmark"
       - "one-shot"
       - "zero-shot"
       - "few-shot"
@@ -301,9 +293,6 @@ scoring_rules:
       - "scalable"
       - "offline"
       - "data augmentation"
-      - "subspace"
-      - "mask"
-      - "tokenizer"
     # narrow: 命中一次扣 0.4 分，最多扣 2.0 分（窄任务信号）。
     narrow:
       - "furniture"
