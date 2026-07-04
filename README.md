@@ -1,5 +1,7 @@
 # Daily Paper Recommendation Skill
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 A reusable Hermes skill and script bundle for daily research-paper recommendations.
 
 It can:
