@@ -116,35 +116,6 @@ def fetch_huggingface_papers(days_back: int = 2):
 
     return papers
 
-def fetch_papers_with_code():
-    """Papers with Code"""
-    papers = []
-    try:
-        req = urllib.request.Request(
-            "https://paperswithcode.com/api/v1/papers/?ordering=-published",
-            headers={"User-Agent": "PaperDaily/1.0", "Accept": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        
-        for item in data.get("results", [])[:20]:
-            papers.append({
-                "id": f"pwc_{item.get('id', '')}",
-                "title": item.get("title", "").strip(),
-                "abstract": item.get("abstract", "").strip(),
-                "authors": [a.get("name", "") if isinstance(a, dict) else str(a) for a in item.get("authors", [])],
-                "published": item.get("published", ""),
-                "link": item.get("url", ""),
-                "pdf_url": item.get("pdf_url", ""),
-                "source": "papers_with_code",
-                "categories": [],
-                "upvotes": item.get("upvotes", 0),
-            })
-    except Exception as e:
-        print(f"[PwC] 失败: {e}")
-    
-    return papers
-
 def main():
     config = load_config()
     fetch_config = config.get("fetch", {})
@@ -164,11 +135,7 @@ def main():
             all_papers.extend(fetch_huggingface_papers(days_back=fetch_config.get("days_back", 2)))
         except Exception as e:
             print(f"[HF] 失败: {e}")
-    
-    # Papers with Code
-    if fetch_config.get("include_papers_with_code", True):
-        all_papers.extend(fetch_papers_with_code())
-    
+
     # 去重
     seen = set()
     unique = []

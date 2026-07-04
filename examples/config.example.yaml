@@ -73,7 +73,6 @@ fetch:
   days_back: 10
   max_per_category: 50
   include_huggingface: true
-  include_papers_with_code: true
 
 min_push_score: 1.5
 
