@@ -19,6 +19,20 @@ def load_config() -> dict:
     with open(config_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
+def fetch_url_with_retry(url: str, headers: dict, max_retries: int = 2, timeout: int = 30) -> bytes:
+    """GET a URL with up to max_retries retries on failure, exponential backoff (1s, 2s, ...)."""
+    last_error: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                return response.read()
+        except Exception as e:
+            last_error = e
+            if attempt < max_retries:
+                time.sleep(2 ** attempt)
+    raise last_error
+
 def fetch_arxiv_papers(categories, days_back=2, max_per_category=50):
     """arXiv API 抓取"""
     papers = []
