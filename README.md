@@ -77,6 +77,10 @@ Important fields:
 - `push.daily_target`: how many papers per day.
 - `fetch.days_back`: search window.
 - `scoring_v2`: ranking weights.
+- `scoring_rules`: the domain labels and novelty/evidence/reusability/penalty
+  keyword lists used to compute those weights — edit this to retarget the
+  skill at a different research area without touching Python code. See
+  `examples/config.example.yaml` for the fully commented default.
 - `feishu.enabled`: whether to publish to Feishu/Lark docs.
 
 ## Basic Run

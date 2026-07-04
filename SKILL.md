@@ -115,6 +115,14 @@ total = (
 
 Every scored paper should include `score_reasons` so rankings can be audited.
 
+All domain labels, novelty/evidence/reusability keyword lists, and penalty
+rules used above live under `scoring_rules` in `config.yaml` (see
+`examples/config.example.yaml` for the fully commented default). Editing
+`config.yaml` is enough to retarget this skill at a different research
+area — no changes to `score_papers.py` are needed. Missing fields fall back
+to the script's built-in defaults, so existing `config.yaml` files keep
+working unchanged after upgrading.
+
 Replay without overwriting official outputs:
 
 ```bash

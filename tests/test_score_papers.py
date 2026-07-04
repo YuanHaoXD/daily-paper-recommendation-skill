@@ -1,0 +1,108 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+
+import score_papers  # noqa: E402
+
+
+def test_get_scoring_rules_defaults_when_config_empty():
+    result = score_papers.get_scoring_rules({})
+    assert result["domains"] == score_papers.DEFAULT_DOMAINS
+    assert result["novelty"] == score_papers.DEFAULT_NOVELTY
+    assert result["evidence"] == score_papers.DEFAULT_EVIDENCE
+    assert result["reusability"] == score_papers.DEFAULT_REUSABILITY
+    assert result["penalty"] == score_papers.DEFAULT_PENALTY
+
+
+def test_get_scoring_rules_field_level_override():
+    custom_domains = [{"label": "Test", "weight": 5.0, "phrases": ["testphrase"]}]
+    config = {"scoring_rules": {"domains": custom_domains}}
+    result = score_papers.get_scoring_rules(config)
+    assert result["domains"] == custom_domains
+    # 其他字段没被用户覆盖，应保持默认值
+    assert result["novelty"] == score_papers.DEFAULT_NOVELTY
+    assert result["penalty"] == score_papers.DEFAULT_PENALTY
+
+
+def test_domain_score_single_domain_with_default_rules():
+    text = "vision-language-action model for robot manipulation with real-time feedback"
+    score, matched, primary = score_papers.domain_score(text, score_papers.DEFAULT_DOMAINS)
+    assert score == 10.0
+    assert matched == ["VLA/机器人", "实时/交互"]
+    assert primary == "VLA/机器人"
+
+
+def test_domain_score_custom_rules():
+    custom_domains = [{"label": "Test", "weight": 5.0, "phrases": ["testphrase"]}]
+    score, matched, primary = score_papers.domain_score("this has testphrase in it", custom_domains)
+    assert score == 5.0
+    assert matched == ["Test"]
+    assert primary == "Test"
+
+
+def test_novelty_score_with_default_rules():
+    text = "a unified pre-training framework with large-scale novel results and generalization"
+    score, reasons = score_papers.novelty_score(text, score_papers.DEFAULT_NOVELTY)
+    assert score == 5.05
+    assert reasons == ["机制/范式信号×2", "范式/规模信号×3", "营销式新颖词×1(低权重)"]
+
+
+def test_evidence_score_with_default_rules():
+    text = "real-world experiments show state-of-the-art performance with 50 tasks and code available"
+    score, reasons = score_papers.evidence_score(text, score_papers.DEFAULT_EVIDENCE)
+    assert score == 5.5
+    assert reasons == [
+        "真实机器人/真实场景",
+        "对比/消融/实验声明",
+        "摘要含具体规模/数字",
+        "代码/项目可用",
+    ]
+
+
+def test_reusability_score_with_default_rules():
+    text = "a unified framework enables zero-shot transfer to furniture assembly tasks"
+    score, reasons = score_papers.reusability_score(text, score_papers.DEFAULT_REUSABILITY)
+    assert score == 4.0
+    assert reasons == ["可复用机制×4", "窄任务信号×1"]
+
+
+def test_penalty_score_with_default_rules_caps_at_six():
+    # Note: "benchmarking methods" contains "method", which is a pure_benchmark
+    # exception, so that rule does NOT fire even though "benchmarking" matches.
+    text = "a survey of autonomous driving benchmarking methods for furniture assembly"
+    score, reasons = score_papers.penalty_score(text, "", score_papers.DEFAULT_PENALTY)
+    assert score == 6.0  # 4.0 + 1.0 + 1.0 + 0.8 = 6.8, capped to 6.0
+    assert reasons == [
+        "命中低兴趣/黑名单相邻方向",
+        "核心方向弱",
+        "综述/调研类降权",
+        "偏单一应用",
+    ]
+
+
+def test_score_paper_end_to_end_with_default_rules():
+    paper = {
+        "id": "2607.00001",
+        "title": "Vision-Language-Action Pre-training",
+        "abstract": (
+            "A unified vision-language-action framework with real-world experiments "
+            "on robot manipulation, large-scale generalization, and code available."
+        ),
+    }
+    config = {"whitelist": ["vision-language-action"], "blacklist": []}
+    memory = {"read_papers": []}
+
+    result = score_papers.score_paper(paper, config, memory)
+
+    assert result is not None
+    assert result["scores"] == {
+        "interest_fit": 10.0,
+        "method_novelty": 4.8,
+        "evidence_strength": 4.6,
+        "reusability": 4.4,
+        "keyword_coverage": 1.2,
+        "penalty": 0.0,
+    }
+    assert result["primary_domain"] == "VLA/机器人"
+    assert result["total_score"] == 6.17
