@@ -119,22 +119,34 @@ def fetch_huggingface_papers(days_back: int = 2):
 def main():
     config = load_config()
     fetch_config = config.get("fetch", {})
-    
+
     all_papers = []
-    
+    sources_report = {}
+
     # arXiv
-    all_papers.extend(fetch_arxiv_papers(
+    arxiv_failed_categories = []
+    arxiv_papers = fetch_arxiv_papers(
         categories=fetch_config.get("arxiv_categories", ["cs.CV", "cs.CL"]),
         days_back=fetch_config.get("days_back", 2),
         max_per_category=fetch_config.get("max_per_category", 50),
-    ))
-    
+        failed_categories=arxiv_failed_categories,
+    )
+    all_papers.extend(arxiv_papers)
+    sources_report["arxiv"] = {
+        "status": "failed" if not arxiv_papers and arxiv_failed_categories else "ok",
+        "count": len(arxiv_papers),
+        "categories_failed": arxiv_failed_categories,
+    }
+
     # HuggingFace
     if fetch_config.get("include_huggingface", True):
         try:
-            all_papers.extend(fetch_huggingface_papers(days_back=fetch_config.get("days_back", 2)))
+            hf_papers = fetch_huggingface_papers(days_back=fetch_config.get("days_back", 2))
+            all_papers.extend(hf_papers)
+            sources_report["huggingface"] = {"status": "ok", "count": len(hf_papers)}
         except Exception as e:
             print(f"[HF] 失败: {e}")
+            sources_report["huggingface"] = {"status": "failed", "count": 0, "error": str(e)}
 
     # 去重
     seen = set()
@@ -144,17 +156,22 @@ def main():
         if key not in seen:
             seen.add(key)
             unique.append(p)
-    
+
     # 保存
     output_dir = Path(config.get("paths", {}).get("output_dir", "~/docs/paper-daily")).expanduser()
     output_dir.mkdir(parents=True, exist_ok=True)
     today = datetime.now().strftime("%Y-%m-%d")
     raw_path = output_dir / f"raw_{today}.json"
-    
+
     with open(raw_path, "w", encoding="utf-8") as f:
         json.dump(unique, f, ensure_ascii=False, indent=2)
-    
+
+    report_path = output_dir / f"fetch_report_{today}.json"
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump({"date": today, "sources": sources_report}, f, ensure_ascii=False, indent=2)
+
     print(f"\n共抓取 {len(unique)} 篇去重论文，已保存: {raw_path}")
+    print(f"抓取报告已保存: {report_path}")
     return str(raw_path)
 
 if __name__ == "__main__":

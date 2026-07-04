@@ -139,3 +139,77 @@ def test_fetch_huggingface_papers_propagates_errors_to_caller(monkeypatch):
 
     with pytest.raises(TimeoutError):
         fetch_papers.fetch_huggingface_papers(days_back=2)
+
+
+def test_main_writes_fetch_report_with_source_statuses(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        fetch_papers,
+        "load_config",
+        lambda: {
+            "fetch": {
+                "arxiv_categories": ["cs.CV"],
+                "days_back": 2,
+                "max_per_category": 50,
+                "include_huggingface": True,
+            },
+            "paths": {"output_dir": str(tmp_path)},
+        },
+    )
+
+    def fake_arxiv(categories, days_back, max_per_category, failed_categories=None):
+        if failed_categories is not None:
+            failed_categories.append("cs.CV")
+        return []
+
+    def fake_hf(days_back):
+        raise TimeoutError("simulated HF outage")
+
+    monkeypatch.setattr(fetch_papers, "fetch_arxiv_papers", fake_arxiv)
+    monkeypatch.setattr(fetch_papers, "fetch_huggingface_papers", fake_hf)
+
+    fetch_papers.main()
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    report_path = tmp_path / f"fetch_report_{today}.json"
+    assert report_path.exists()
+
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["sources"]["arxiv"]["status"] == "failed"
+    assert report["sources"]["arxiv"]["categories_failed"] == ["cs.CV"]
+    assert report["sources"]["huggingface"]["status"] == "failed"
+    assert "simulated HF outage" in report["sources"]["huggingface"]["error"]
+
+
+def test_main_reports_ok_status_when_sources_succeed(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        fetch_papers,
+        "load_config",
+        lambda: {
+            "fetch": {
+                "arxiv_categories": ["cs.CV"],
+                "days_back": 2,
+                "max_per_category": 50,
+                "include_huggingface": True,
+            },
+            "paths": {"output_dir": str(tmp_path)},
+        },
+    )
+
+    def fake_arxiv(categories, days_back, max_per_category, failed_categories=None):
+        return [{"id": "2607.00001", "title": "A", "abstract": "a", "source": "arxiv"}]
+
+    def fake_hf(days_back):
+        return [{"id": "hf_2607.00002", "title": "B", "abstract": "b", "source": "huggingface"}]
+
+    monkeypatch.setattr(fetch_papers, "fetch_arxiv_papers", fake_arxiv)
+    monkeypatch.setattr(fetch_papers, "fetch_huggingface_papers", fake_hf)
+
+    fetch_papers.main()
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    report = json.loads((tmp_path / f"fetch_report_{today}.json").read_text(encoding="utf-8"))
+    assert report["sources"]["arxiv"] == {"status": "ok", "count": 1, "categories_failed": []}
+    assert report["sources"]["huggingface"] == {"status": "ok", "count": 1}
+
+    raw = json.loads((tmp_path / f"raw_{today}.json").read_text(encoding="utf-8"))
+    assert len(raw) == 2
